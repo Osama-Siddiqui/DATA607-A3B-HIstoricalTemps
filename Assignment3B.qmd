@@ -1,0 +1,200 @@
+---
+title: "DATA 607 - Assignment 3B: Historical Temperature Trends"
+author: "Osama Siddiqui"
+format:
+  html:
+    embed-resources: true
+    toc: true
+execute:
+  warning: false
+  message: false
+---
+
+## Overview
+
+This assignment compares daily mean temperatures in New York City, Chicago and Boston during 2024 and 2025. PostgreSQL window functions calculate year-to-date and six-day moving averages to compare cumulative and short-term temperature trends.
+
+```{r}
+library(tidyverse)
+```
+
+import csv files
+
+```{r}
+base_url <- "https://raw.githubusercontent.com/Osama-Siddiqui/DATA607-A3B-HIstoricalTemps/main/"
+
+nyc <- read_csv(paste0(base_url, "nyc_weather.csv"), skip = 3)
+
+chicago <- read_csv(paste0(base_url, "chicago_weather.csv"), skip = 3)
+
+boston <- read_csv(paste0(base_url, "boston_weather.csv"), skip = 3)
+```
+
+inspect data
+
+```{r}
+head(nyc)
+head(chicago)
+head(boston)
+
+names(nyc)
+```
+
+add city names and merge into one dataset
+
+```{r}
+nyc$city <- "New York City"
+chicago$city <- "Chicago"
+boston$city <- "Boston"
+
+weather <- bind_rows(nyc, chicago, boston)
+
+head(weather)
+dim(weather)
+```
+
+rename columns
+
+```{r}
+weather <- weather |>
+  rename(
+    report_date = time,
+    temperature_f = `temperature_2m_mean (°F)`
+  ) |>
+  select(city, report_date, temperature_f)
+
+head(weather)
+```
+
+Dataset overview
+
+```{r}
+weather |>
+  group_by(city) |>
+  summarise(
+    records = n(),
+    start_date = min(report_date),
+    end_date = max(report_date),
+    missing_temps = sum(is.na(temperature_f))
+  )
+```
+
+export combined dataset:
+
+```{r}
+write_csv(weather, "weather.csv")
+getwd()
+```
+
+**Switch or to postgres to utilize windows functions**
+
+------------------------------------------------------------------------
+
+**Import data from transformed csv file**
+
+```{r}
+results_url <- "https://raw.githubusercontent.com/Osama-Siddiqui/DATA607-A3B-HIstoricalTemps/refs/heads/main/weather_results.csv"
+
+weather_results <- read_csv(results_url)
+
+head(weather_results)
+```
+
+**Table overview**
+
+```{r}
+dim(weather_results)
+names(weather_results)
+```
+
+**Daily average temperatures**
+
+```{r}
+ggplot(weather_results, aes(x = report_date,
+                            y = temperature_f,
+                            color = city)) +
+  geom_line() +
+  labs(title = "Daily Average Temperatures",
+       x = "Date",
+       y = "Temperature (F)",
+       color = "City") +
+  theme_minimal()
+```
+
+**Year to Date Avg**
+
+```{r}
+ggplot(weather_results, aes(x = report_date,
+                            y = ytd_avg,
+                            color = city)) +
+  geom_line() +
+  labs(title = "Year-to-Date Average Temperatures",
+       x = "Date",
+       y = "YTD Average (F)",
+       color = "City") +
+  theme_minimal()
+```
+
+**Six day moving avg**
+
+```{r}
+ggplot(weather_results, aes(x = report_date,
+                            y = six_day_avg,
+                            color = city)) +
+  geom_line() +
+  labs(title = "Six-Day Moving Average Temperatures",
+       x = "Date",
+       y = "Moving Average (F)",
+       color = "City") +
+  theme_minimal()
+```
+
+**Compare both window functions**
+
+```{r}
+ggplot(weather_results, aes(x = report_date)) +
+  geom_line(aes(y = ytd_avg, color = "YTD Average")) +
+  geom_line(aes(y = six_day_avg, color = "Six-Day Average")) +
+  facet_wrap(~city, ncol = 1) +
+  labs(title = "YTD vs. Six-Day Moving Average",
+       x = "Date",
+       y = "Temperature (F)",
+       color = "Average Type") +
+  theme_minimal()
+```
+
+**Annual Result**
+
+```{r}
+weather_results |>
+  filter(format(report_date, "%m-%d") == "12-31") |>
+  select(city, report_date, ytd_avg)
+```
+
+## Findings
+
+The year-to-date average provides a cumulative view of temperature trends throughout each calendar year, while the six-day moving average provides a better representation of short-term temperature fluctuations.
+
+The six-day moving average is more responsive to changes in daily temperatures, whereas the year-to-date average becomes less sensitive to individual temperature changes as the year progresses.
+
+## Conclusion
+
+In this assignment, I used historical temperature data from New York City, Chicago and Boston to demonstrate the use of SQL window functions. PostgreSQL was used to calculate the year-to-date and six-day moving averages for each city without aggregating or losing individual daily records.
+
+The results were then imported into R for visualization. This assignment demonstrates how window functions can be used to analyze both short-term fluctuations and long-term trends in time-series data.
+
+### **References**
+
+Open-Meteo. (n.d.). *Historical Weather API*. Retrieved December 9, 2026, from <https://open-meteo.com/en/docs/historical-weather-api>
+
+OpenAI. (2026). *ChatGPT* \[Large language model\]. <https://chatgpt.com/>
+
+### Data Availability
+
+The original datasets, processed data, SQL code and Quarto source file are available in the following GitHub repository:
+
+<https://github.com/Osama-Siddiqui/DATA607-A3B-HIstoricalTemps>
+
+### AI Usage Disclosure
+
+ChatGPT (OpenAI) was used to assist with dataset selection, and troubleshooting.
