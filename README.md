@@ -1,5 +1,5 @@
 # DATA 607 – Assignment 3B - Historical Tempretures
 
-This project uses daily mean temperatures from the [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) for New York City, Chicago and Boston in 2024–2025. PostgreSQL calculates year-to-date and six-day moving averages. The Quarto file downloads the source data automatically, validates daily coverage, loads a temporary PostgreSQL table and runs the SQL queries.
+This assignment uses historical daily temperature data from Open-Meteo for New York City, Chicago and Boston from January 2024 through December 2025. The original CSV files were imported into R, combined and exported as weather.csv. PostgreSQL window functions were used to calculate the year-to-date average and six-day moving average for each city.
 
-[Quarto source](Assignment3B.qmd) | [SQL](assignment3b.sql) | RPubs: add link after publishing.
+To reproduce the SQL results, create the historical_temps table using the provided SQL script, import weather.csv through pgAdmin with the header option enabled, execute the combined window function query and download the query results as weather_results.csv. The Quarto document imports the data directly from GitHub and uses the tidyverse package for analysis and visualization. A local database connection is not required to render the report.
